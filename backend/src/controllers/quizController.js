@@ -1,7 +1,12 @@
+const mongoose = require('mongoose');
 const Quiz = require('../models/Quiz');
 const User = require('../models/User');
 const { generateQuizQuestions, validateQuizInputs } = require('../services/aiService');
 const { terminalLog } = require('../utils/helpers');
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 function sanitizeQuizForViewer(quiz, viewerId) {
   const quizObj = typeof quiz.toObject === 'function' ? quiz.toObject() : { ...quiz };
@@ -102,6 +107,13 @@ exports.generateQuiz = async (req, res) => {
 // @route   GET /api/quiz/:id
 exports.getQuiz = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Invalid quiz ID.',
+      });
+    }
+
     const quiz = await Quiz.findById(req.params.id)
       .populate('creator', 'username');
 
@@ -165,8 +177,8 @@ exports.getQuizByShareCode = async (req, res) => {
 // @route   GET /api/quiz/public
 exports.getPublicQuizzes = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
     const filter = { isPublic: true };
@@ -175,17 +187,19 @@ exports.getPublicQuizzes = async (req, res) => {
       filter.difficulty = req.query.difficulty;
     }
     if (req.query.topic) {
-      filter.topic = { $regex: req.query.topic, $options: 'i' };
+      filter.topic = { $regex: escapeRegex(String(req.query.topic).trim()), $options: 'i' };
     }
 
-    const quizzes = await Quiz.find(filter)
-      .populate('creator', 'username')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .select('-questions');
-
-    const total = await Quiz.countDocuments(filter);
+    const [quizzes, total] = await Promise.all([
+      Quiz.find(filter)
+        .populate('creator', 'username')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .select('-questions')
+        .lean(),
+      Quiz.countDocuments(filter),
+    ]);
 
     res.json({
       success: true,
@@ -209,13 +223,31 @@ exports.getPublicQuizzes = async (req, res) => {
 // @route   GET /api/quiz/my
 exports.getMyQuizzes = async (req, res) => {
   try {
-    const quizzes = await Quiz.find({ creator: req.user._id })
-      .sort({ createdAt: -1 })
-      .select('-questions');
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = { creator: req.user._id };
+
+    const [quizzes, total] = await Promise.all([
+      Quiz.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .select('-questions')
+        .lean(),
+      Quiz.countDocuments(filter),
+    ]);
 
     res.json({
       success: true,
       data: quizzes,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
     res.status(500).json({

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import QuizOption from './QuizOption';
 
@@ -18,30 +18,42 @@ export default function QuizCard({
   const [timeLeft, setTimeLeft] = useState(timePerQuestion);
   const [selected, setSelected] = useState(null);
 
+  const onAnswerRef = useRef(onAnswer);
+  const selectedRef = useRef(selected);
+  const isAnsweredRef = useRef(isAnswered);
+  const timedOutRef = useRef(false);
+
+  onAnswerRef.current = onAnswer;
+  selectedRef.current = selected;
+  isAnsweredRef.current = isAnswered;
+
   useEffect(() => {
     setTimeLeft(timePerQuestion);
     setSelected(null);
+    timedOutRef.current = false;
   }, [questionIndex, timePerQuestion]);
 
   useEffect(() => {
     if (isAnswered) return;
 
     const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          // Auto-submit with no answer (-1 means timeout)
-          if (!isAnswered && selected === null) {
-            onAnswer(-1, timePerQuestion);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(timer);
   }, [questionIndex, isAnswered]);
+
+  useEffect(() => {
+    if (
+      timeLeft === 0 &&
+      !isAnsweredRef.current &&
+      selectedRef.current === null &&
+      !timedOutRef.current
+    ) {
+      timedOutRef.current = true;
+      onAnswerRef.current(-1, timePerQuestion);
+    }
+  }, [timeLeft, timePerQuestion]);
 
   const handleSelect = (optionIndex) => {
     if (isAnswered) return;

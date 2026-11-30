@@ -78,4 +78,8 @@ attemptSchema.methods.calculateResults = function() {
   return { score: this.score, accuracy: this.accuracy, xpEarned: this.xpEarned };
 };
 
+attemptSchema.index({ user: 1, status: 1, createdAt: -1 });
+attemptSchema.index({ user: 1, quiz: 1, status: 1 });
+attemptSchema.index({ quiz: 1, status: 1, accuracy: -1, completedAt: 1 });
+
 module.exports = mongoose.model('Attempt', attemptSchema);

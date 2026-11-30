@@ -26,12 +26,17 @@ export default function Navbar() {
 
   useEffect(() => {
     const checkBackend = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const res = await quizAPI.checkHealth();
       setBackendStatus(res.status || 'OFFLINE');
     };
     checkBackend();
-    const interval = setInterval(checkBackend, 15000); // Check every 15s
-    return () => clearInterval(interval);
+    window.addEventListener('focus', checkBackend);
+    window.addEventListener('online', checkBackend);
+    return () => {
+      window.removeEventListener('focus', checkBackend);
+      window.removeEventListener('online', checkBackend);
+    };
   }, []);
 
   return (

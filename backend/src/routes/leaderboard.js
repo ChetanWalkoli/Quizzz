@@ -5,7 +5,9 @@ const {
   getQuizLeaderboard,
 } = require('../controllers/leaderboardController');
 
-router.get('/', getGlobalLeaderboard);
+const { optionalAuth } = require('../middleware/auth');
+
+router.get('/', optionalAuth, getGlobalLeaderboard);
 router.get('/:quizId', getQuizLeaderboard);
 
 module.exports = router;

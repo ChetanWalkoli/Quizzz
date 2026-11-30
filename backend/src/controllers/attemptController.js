@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Attempt = require('../models/Attempt');
 const Quiz = require('../models/Quiz');
 const User = require('../models/User');
@@ -8,6 +9,13 @@ const { calculateXPReward, analyzeWeakAreas } = require('../services/quizService
 exports.startAttempt = async (req, res) => {
   try {
     const { quizId } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(quizId)) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Invalid quiz ID.',
+      });
+    }
 
     const quiz = await Quiz.findById(quizId);
     if (!quiz) {
@@ -70,6 +78,13 @@ exports.startAttempt = async (req, res) => {
 // @route   PUT /api/attempt/:id/answer
 exports.submitAnswer = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Invalid attempt ID.',
+      });
+    }
+
     const { questionIndex, selected } = req.body;
     const attempt = await Attempt.findById(req.params.id);
 
@@ -243,6 +258,13 @@ exports.submitAnswer = async (req, res) => {
 // @route   GET /api/attempt/:id/results
 exports.getResults = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Invalid attempt ID.',
+      });
+    }
+
     const attempt = await Attempt.findById(req.params.id)
       .populate({
         path: 'quiz',

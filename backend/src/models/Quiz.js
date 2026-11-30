@@ -110,6 +110,10 @@ quizSchema.pre('save', async function(next) {
   next();
 });
 
+quizSchema.index({ isPublic: 1, createdAt: -1 });
+quizSchema.index({ isPublic: 1, difficulty: 1, createdAt: -1 });
+quizSchema.index({ creator: 1, createdAt: -1 });
+
 const Quiz = mongoose.model('Quiz', quizSchema);
 Quiz.generateSecureShareCode = generateSecureShareCode;
 module.exports = Quiz;

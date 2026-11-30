@@ -1,28 +1,32 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Attempt = require('../models/Attempt');
-const jwt = require('jsonwebtoken');
+
+function getPrestigeTier(xp) {
+  if (xp >= 10000) return 'Legendary Elite';
+  if (xp >= 5000) return 'Neuro-Hacker';
+  if (xp >= 1000) return 'Core Operative';
+  return 'Initiate';
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 // @desc    Get global leaderboard
 // @route   GET /api/leaderboard
 exports.getGlobalLeaderboard = async (req, res) => {
   try {
-    // 1. Identify current user optionally from Auth token
-    let userId = null;
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      try {
-        const token = req.headers.authorization.split(' ')[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        userId = decoded.id;
-      } catch (err) {
-        // Continue without authentication details
-      }
-    }
+    const userId = req.user ? req.user._id : null;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const skip = (page - 1) * limit;
 
-    // 2. Build filter query
+    // Build filter query
     const query = {};
 
     if (req.query.tier) {
-      const tier = req.query.tier.toLowerCase();
+      const tier = String(req.query.tier).toLowerCase();
       if (tier === 'legendary') {
         query.xp = { $gte: 10000 };
       } else if (tier === 'neuro-hacker') {
@@ -35,47 +39,67 @@ exports.getGlobalLeaderboard = async (req, res) => {
     }
 
     if (req.query.search) {
-      query.username = { $regex: req.query.search, $options: 'i' };
+      query.username = { $regex: escapeRegex(String(req.query.search).trim()), $options: 'i' };
     }
 
-    // 3. Fetch top operatives
-    const users = await User.find(query)
-      .sort({ xp: -1 })
-      .limit(50)
-      .select('username xp level streak badges favoriteTopic createdAt');
+    // Fetch paginated operatives with lean projection
+    const [users, total] = await Promise.all([
+      User.find(query)
+        .sort({ xp: -1 })
+        .skip(skip)
+        .limit(limit)
+        .select('username xp level streak badges favoriteTopic createdAt')
+        .lean(),
+      User.countDocuments(query),
+    ]);
 
-    // 4. Calculate actual global rank for each returned user
-    const leaderboard = await Promise.all(
-      users.map(async (user) => {
-        const globalRank = await User.countDocuments({ xp: { $gt: user.xp } }) + 1;
-        return {
-          rank: globalRank,
-          username: user.username,
-          xp: user.xp,
-          level: user.level,
-          streak: user.streak,
-          badges: user.badges || [],
-          favoriteTopic: user.favoriteTopic || 'None Detected',
-          prestigeTier: user.prestigeTier,
-          createdAt: user.createdAt,
-        };
-      })
-    );
+    // Compute exact global rank for all returned users in a single aggregation (eliminates N+1)
+    let rankByXp = new Map();
+    if (users.length > 0) {
+      const minXp = users[users.length - 1].xp;
+      const xpBuckets = await User.aggregate([
+        { $match: { xp: { $gt: minXp } } },
+        { $group: { _id: '$xp', count: { $sum: 1 } } },
+        { $sort: { _id: -1 } },
+      ]);
 
-    // 5. Gather current user's relative ranking if logged in
+      let higherCount = 0;
+      for (const bucket of xpBuckets) {
+        rankByXp.set(bucket._id, higherCount + 1);
+        higherCount += bucket.count;
+      }
+      if (!rankByXp.has(minXp)) {
+        rankByXp.set(minXp, higherCount + 1);
+      }
+    }
+
+    const leaderboard = users.map((user) => ({
+      rank: rankByXp.get(user.xp) || 1,
+      username: user.username,
+      xp: user.xp,
+      level: user.level,
+      streak: user.streak,
+      badges: user.badges || [],
+      favoriteTopic: user.favoriteTopic || 'None Detected',
+      prestigeTier: getPrestigeTier(user.xp),
+      createdAt: user.createdAt,
+    }));
+
+    // Gather current user's relative ranking if logged in
     let currentUserRank = null;
     if (userId) {
-      const currentUser = await User.findById(userId).select('username xp level');
+      const currentUser = await User.findById(userId).select('username xp level').lean();
       if (currentUser) {
-        const myRank = await User.countDocuments({ xp: { $gt: currentUser.xp } }) + 1;
-        
-        // Find the operative immediately ahead of us
-        const aheadUser = await User.findOne({ xp: { $gt: currentUser.xp } })
-          .sort({ xp: 1 }) // Smallest XP that is greater than ours
-          .select('username xp');
+        const [higherCount, aheadUser] = await Promise.all([
+          User.countDocuments({ xp: { $gt: currentUser.xp } }),
+          User.findOne({ xp: { $gt: currentUser.xp } })
+            .sort({ xp: 1 })
+            .select('username xp')
+            .lean(),
+        ]);
 
         currentUserRank = {
-          rank: myRank,
+          rank: higherCount + 1,
           username: currentUser.username,
           xp: currentUser.xp,
           xpToNext: aheadUser ? (aheadUser.xp - currentUser.xp) : 0,
@@ -88,6 +112,12 @@ exports.getGlobalLeaderboard = async (req, res) => {
       success: true,
       data: leaderboard,
       currentUserRank,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
     res.status(500).json({
@@ -101,16 +131,35 @@ exports.getGlobalLeaderboard = async (req, res) => {
 // @route   GET /api/leaderboard/:quizId
 exports.getQuizLeaderboard = async (req, res) => {
   try {
-    const attempts = await Attempt.find({
+    if (!mongoose.Types.ObjectId.isValid(req.params.quizId)) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Invalid quiz ID.',
+      });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const skip = (page - 1) * limit;
+
+    const filter = {
       quiz: req.params.quizId,
       status: 'completed',
-    })
-      .populate('user', 'username')
-      .sort({ accuracy: -1, completedAt: 1 })
-      .limit(50);
+    };
+
+    const [attempts, total] = await Promise.all([
+      Attempt.find(filter)
+        .populate('user', 'username')
+        .sort({ accuracy: -1, completedAt: 1 })
+        .skip(skip)
+        .limit(limit)
+        .select('user score accuracy totalQuestions completedAt')
+        .lean(),
+      Attempt.countDocuments(filter),
+    ]);
 
     const leaderboard = attempts.map((attempt, index) => ({
-      rank: index + 1,
+      rank: skip + index + 1,
       username: attempt.user ? attempt.user.username : 'ghost_operative',
       score: attempt.score,
       accuracy: attempt.accuracy,
@@ -121,6 +170,12 @@ exports.getQuizLeaderboard = async (req, res) => {
     res.json({
       success: true,
       data: leaderboard,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
     res.status(500).json({

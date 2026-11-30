@@ -25,21 +25,23 @@ async function apiFetch(endpoint, options = {}) {
     ...options,
   };
 
+  let response;
   try {
-    const response = await fetch(`${API_URL}${endpoint}`, config);
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Something went wrong');
-    }
-
-    return data;
+    response = await fetch(`${API_URL}${endpoint}`, config);
   } catch (err) {
-    // Auto-switch to demo mode on first failure
+    // Auto-switch to demo mode only on network/connection failure
     console.warn('[QUIZFORGE] Backend unavailable. Switching to DEMO MODE.');
     DEMO_MODE = true;
     return handleDemoRequest(endpoint, options);
   }
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Something went wrong');
+  }
+
+  return data;
 }
 
 // ═══════════════════════════════════════════════════
