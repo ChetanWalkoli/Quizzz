@@ -31,6 +31,7 @@ export const XP_PER_LEVEL = 500;
 export const NAV_ITEMS = [
   { label: '~/home', href: '/', shortcut: 'H' },
   { label: '~/generate', href: '/quiz/generate', shortcut: 'G' },
+  { label: '~/classrooms', href: '/classrooms', shortcut: 'C' },
   { label: '~/dashboard', href: '/dashboard', shortcut: 'D' },
   { label: '~/leaderboard', href: '/leaderboard', shortcut: 'L' },
   { label: '~/profile', href: '/profile', shortcut: 'P' },

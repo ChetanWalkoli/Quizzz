@@ -611,3 +611,89 @@ export const leaderboardAPI = {
   getByQuiz: (quizId) =>
     apiFetch(`/leaderboard/${quizId}`),
 };
+
+// Live-only fetch helper (classroom/institution workflows must never fabricate fake demo data)
+async function liveApiFetch(endpoint, options = {}) {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('qf_token') : null;
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    },
+    ...options,
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || 'Request failed');
+  }
+  return data;
+}
+
+// Institution API
+export const institutionAPI = {
+  create: (payload) =>
+    liveApiFetch('/institutions', { method: 'POST', body: JSON.stringify(payload) }),
+  list: () =>
+    liveApiFetch('/institutions'),
+  getById: (institutionId) =>
+    liveApiFetch(`/institutions/${institutionId}`),
+  update: (institutionId, payload) =>
+    liveApiFetch(`/institutions/${institutionId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  listMembers: (institutionId) =>
+    liveApiFetch(`/institutions/${institutionId}/members`),
+  updateMember: (institutionId, memberId, payload) =>
+    liveApiFetch(`/institutions/${institutionId}/members/${memberId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  removeMember: (institutionId, memberId) =>
+    liveApiFetch(`/institutions/${institutionId}/members/${memberId}`, { method: 'DELETE' }),
+  createInvitation: (institutionId, payload) =>
+    liveApiFetch(`/institutions/${institutionId}/invitations`, { method: 'POST', body: JSON.stringify(payload) }),
+  listInvitations: (institutionId) =>
+    liveApiFetch(`/institutions/${institutionId}/invitations`),
+  revokeInvitation: (institutionId, invitationId) =>
+    liveApiFetch(`/institutions/${institutionId}/invitations/${invitationId}`, { method: 'DELETE' }),
+  acceptInvitation: (token) =>
+    liveApiFetch('/institutions/invitations/accept', { method: 'POST', body: JSON.stringify({ token }) }),
+};
+
+// Classroom API
+export const classroomAPI = {
+  create: (institutionId, payload) =>
+    liveApiFetch(`/institutions/${institutionId}/classrooms`, { method: 'POST', body: JSON.stringify(payload) }),
+  listByInstitution: (institutionId) =>
+    liveApiFetch(`/institutions/${institutionId}/classrooms`),
+  join: (classCode) =>
+    liveApiFetch('/classrooms/join', { method: 'POST', body: JSON.stringify({ classCode }) }),
+  getById: (classroomId) =>
+    liveApiFetch(`/classrooms/${classroomId}`),
+  update: (classroomId, payload) =>
+    liveApiFetch(`/classrooms/${classroomId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  archive: (classroomId) =>
+    liveApiFetch(`/classrooms/${classroomId}`, { method: 'DELETE' }),
+  assignTeacher: (classroomId, teacherId) =>
+    liveApiFetch(`/classrooms/${classroomId}/teachers`, { method: 'POST', body: JSON.stringify({ teacherId }) }),
+  removeTeacher: (classroomId, teacherId) =>
+    liveApiFetch(`/classrooms/${classroomId}/teachers/${teacherId}`, { method: 'DELETE' }),
+  listStudents: (classroomId) =>
+    liveApiFetch(`/classrooms/${classroomId}/students`),
+  removeStudent: (classroomId, studentId) =>
+    liveApiFetch(`/classrooms/${classroomId}/students/${studentId}`, { method: 'DELETE' }),
+  listSubjects: (classroomId) =>
+    liveApiFetch(`/classrooms/${classroomId}/subjects`),
+  addSubject: (classroomId, subjectId) =>
+    liveApiFetch(`/classrooms/${classroomId}/subjects`, { method: 'POST', body: JSON.stringify({ subjectId }) }),
+  removeSubject: (classroomId, subjectId) =>
+    liveApiFetch(`/classrooms/${classroomId}/subjects/${subjectId}`, { method: 'DELETE' }),
+};
+
+// Subject API
+export const subjectAPI = {
+  create: (institutionId, payload) =>
+    liveApiFetch(`/institutions/${institutionId}/subjects`, { method: 'POST', body: JSON.stringify(payload) }),
+  listByInstitution: (institutionId) =>
+    liveApiFetch(`/institutions/${institutionId}/subjects`),
+  update: (subjectId, payload) =>
+    liveApiFetch(`/subjects/${subjectId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  archive: (subjectId) =>
+    liveApiFetch(`/subjects/${subjectId}`, { method: 'DELETE' }),
+};

@@ -48,9 +48,48 @@ const shareCodeLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Institution creation rate limiter (10 per hour)
+const institutionCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: {
+    success: false,
+    error: '[SYS] Institution creation rate limit exceeded. Please try again later.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Invitation creation & acceptance limiter (30 per 15 mins)
+const invitationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: {
+    success: false,
+    error: '[SYS] Excessive invitation requests. Please wait 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Classroom join-code rate limiter (20 attempts per 15 mins)
+const classroomJoinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: {
+    success: false,
+    error: '[SYS] Excessive classroom join attempts. Please wait 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   generalLimiter,
   authLimiter,
   aiLimiter,
   shareCodeLimiter,
+  institutionCreateLimiter,
+  invitationLimiter,
+  classroomJoinLimiter,
 };

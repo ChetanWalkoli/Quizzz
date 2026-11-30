@@ -11,6 +11,9 @@ const authRoutes = require('./routes/auth');
 const quizRoutes = require('./routes/quiz');
 const attemptRoutes = require('./routes/attempt');
 const leaderboardRoutes = require('./routes/leaderboard');
+const institutionRoutes = require('./routes/institutions');
+const classroomRoutes = require('./routes/classrooms');
+const subjectRoutes = require('./routes/subjects');
 
 const app = express();
 
@@ -66,6 +69,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/quiz', quizRoutes);
 app.use('/api/attempt', attemptRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/institutions', institutionRoutes);
+app.use('/api/classrooms', classroomRoutes);
+app.use('/api/subjects', subjectRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
