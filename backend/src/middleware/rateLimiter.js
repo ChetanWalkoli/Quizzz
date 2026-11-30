@@ -1,0 +1,56 @@
+const rateLimit = require('express-rate-limit');
+
+// General API requests limiter (100 requests per 15 mins)
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, 
+  max: 100, 
+  message: {
+    success: false,
+    error: '[SYS] Excessive request traffic detected. Rate limit exceeded.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Authentication rate limiter (15 login/register attempts per 15 mins)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: {
+    success: false,
+    error: '[SYS] Excessive login activity. Access corridor locked for 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// AI generation rate limiter (5 quiz generations per hour) - protects OpenRouter API Key
+const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: {
+    success: false,
+    error: '[SYS] AI core cooldown active. Maximum 5 quiz generations per hour exceeded.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Share code lookup rate limiter (30 requests per 15 mins)
+const shareCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: {
+    success: false,
+    error: '[SYS] Excessive share-code lookup attempts. Please wait 15 minutes.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = {
+  generalLimiter,
+  authLimiter,
+  aiLimiter,
+  shareCodeLimiter,
+};
