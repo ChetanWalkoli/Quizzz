@@ -90,10 +90,11 @@ function requireClassroomAccess({
       }
 
       const isAdmin = membership.role === 'admin';
+      // Check both teacher assignments AND student enrollment regardless of
+      // membership role, so a user who is a teacher in Classroom A can also be
+      // recognised as an enrolled student in Classroom B within the same institution.
       const [teacherAssignment, studentEnrollment] = await Promise.all([
-        membership.role === 'teacher'
-          ? ClassroomTeacher.exists({ classroom: classroom._id, teacher: req.user._id })
-          : Promise.resolve(null),
+        ClassroomTeacher.exists({ classroom: classroom._id, teacher: req.user._id }),
         ClassroomEnrollment.exists({
           classroom: classroom._id,
           student: req.user._id,

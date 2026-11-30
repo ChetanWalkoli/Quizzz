@@ -195,6 +195,18 @@ exports.updateMember = async (req, res) => {
       return res.status(404).json({ success: false, error: '[ERR] Member not found.' });
     }
 
+    // Prevent demoting or modifying the institution owner's admin role
+    if (target.user.toString() === req.institution.owner.toString()) {
+      const nextRole = role !== undefined ? role : target.role;
+      const nextStatus = status !== undefined ? status : target.status;
+      if (nextRole !== 'admin' || nextStatus !== 'active') {
+        return res.status(400).json({
+          success: false,
+          error: '[ERR] Cannot demote or suspend the institution owner. Transfer ownership first.',
+        });
+      }
+    }
+
     const prevRole = target.role;
     const prevStatus = target.status;
     const wasActiveAdmin = prevRole === 'admin' && prevStatus === 'active';
@@ -270,6 +282,14 @@ exports.removeMember = async (req, res) => {
 
     if (!target) {
       return res.status(404).json({ success: false, error: '[ERR] Member not found.' });
+    }
+
+    // Prevent removing the institution owner
+    if (target.user.toString() === req.institution.owner.toString()) {
+      return res.status(400).json({
+        success: false,
+        error: '[ERR] Cannot remove the institution owner. Transfer ownership first.',
+      });
     }
 
     const prevStatus = target.status;
@@ -452,38 +472,115 @@ exports.acceptInvitation = async (req, res) => {
       });
     }
 
-    // Atomic single-use transition
-    const accepted = await InstitutionInvitation.findOneAndUpdate(
-      { _id: invitation._id, status: 'pending' },
-      {
-        $set: {
-          status: 'accepted',
-          acceptedBy: req.user._id,
-          acceptedAt: new Date(),
-        },
-      },
-      { new: true }
-    );
-
-    if (!accepted) {
-      return res.status(409).json({
+    // Guard against silently downgrading a higher-privileged membership.
+    // If the user already has an active membership with a higher role, reject.
+    const ROLE_RANK = { admin: 3, teacher: 2, student: 1 };
+    const existingMembership = await InstitutionMembership.findOne({
+      institution: invitation.institution,
+      user: req.user._id,
+      status: 'active',
+    });
+    if (existingMembership && (ROLE_RANK[existingMembership.role] || 0) > (ROLE_RANK[invitation.role] || 0)) {
+      return res.status(400).json({
         success: false,
-        error: '[ERR] Invitation has already been used.',
+        error: `[ERR] You already have an active ${existingMembership.role} membership in this institution. A ${invitation.role} invitation cannot downgrade your existing role.`,
       });
     }
 
-    const membership = await InstitutionMembership.findOneAndUpdate(
-      { institution: invitation.institution, user: req.user._id },
-      {
-        $set: {
-          role: invitation.role,
-          status: 'active',
-          invitedBy: invitation.invitedBy,
-          joinedAt: new Date(),
+    // Accept invitation and upsert membership atomically via MongoDB transaction when supported,
+    // with compensating rollback on standalone MongoDB instances that do not support transactions.
+    const session = await mongoose.startSession();
+    let accepted = null;
+    let membership = null;
+
+    try {
+      await session.withTransaction(async () => {
+        accepted = await InstitutionInvitation.findOneAndUpdate(
+          { _id: invitation._id, status: 'pending' },
+          {
+            $set: {
+              status: 'accepted',
+              acceptedBy: req.user._id,
+              acceptedAt: new Date(),
+            },
+          },
+          { new: true, session }
+        );
+
+        if (!accepted) {
+          const conflictErr = new Error('[ERR] Invitation has already been used.');
+          conflictErr.statusCode = 409;
+          throw conflictErr;
+        }
+
+        membership = await InstitutionMembership.findOneAndUpdate(
+          { institution: invitation.institution, user: req.user._id },
+          {
+            $set: {
+              role: invitation.role,
+              status: 'active',
+              invitedBy: invitation.invitedBy,
+              joinedAt: new Date(),
+            },
+          },
+          { upsert: true, new: true, session }
+        );
+      });
+    } catch (txError) {
+      const isUnsupportedTx =
+        txError?.code === 20 ||
+        /Transaction numbers are only allowed on a replica set/i.test(txError?.message || '');
+
+      if (!isUnsupportedTx) {
+        if (txError.statusCode === 409) {
+          return res.status(409).json({ success: false, error: txError.message });
+        }
+        throw txError;
+      }
+
+      accepted = await InstitutionInvitation.findOneAndUpdate(
+        { _id: invitation._id, status: 'pending' },
+        {
+          $set: {
+            status: 'accepted',
+            acceptedBy: req.user._id,
+            acceptedAt: new Date(),
+          },
         },
-      },
-      { upsert: true, new: true }
-    );
+        { new: true }
+      );
+
+      if (!accepted) {
+        return res.status(409).json({
+          success: false,
+          error: '[ERR] Invitation has already been used.',
+        });
+      }
+
+      try {
+        membership = await InstitutionMembership.findOneAndUpdate(
+          { institution: invitation.institution, user: req.user._id },
+          {
+            $set: {
+              role: invitation.role,
+              status: 'active',
+              invitedBy: invitation.invitedBy,
+              joinedAt: new Date(),
+            },
+          },
+          { upsert: true, new: true }
+        );
+      } catch (membershipErr) {
+        // Compensating rollback so invitation is never consumed without membership persistence
+        await InstitutionInvitation.updateOne(
+          { _id: invitation._id, status: 'accepted', acceptedBy: req.user._id },
+          { $set: { status: 'pending', acceptedBy: null, acceptedAt: null } }
+        ).catch(() => {});
+        throw membershipErr;
+      }
+    } finally {
+      await session.endSession();
+    }
 
     res.json({
       success: true,

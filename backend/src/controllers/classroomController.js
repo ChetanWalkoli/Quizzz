@@ -45,25 +45,30 @@ exports.getInstitutionClassrooms = async (req, res) => {
       classrooms = await Classroom.find({ institution: instId, status: 'active' })
         .sort({ createdAt: -1 })
         .lean();
-    } else if (role === 'teacher') {
-      const assignments = await ClassroomTeacher.find({
-        institution: instId,
-        teacher: req.user._id,
-      }).select('classroom').lean();
-      const ids = assignments.map((a) => a.classroom);
-      classrooms = await Classroom.find({ _id: { $in: ids }, institution: instId, status: 'active' })
-        .sort({ createdAt: -1 })
-        .lean();
     } else {
-      const enrollments = await ClassroomEnrollment.find({
-        institution: instId,
-        student: req.user._id,
-        status: 'active',
-      }).select('classroom').lean();
-      const ids = enrollments.map((e) => e.classroom);
-      classrooms = await Classroom.find({ _id: { $in: ids }, institution: instId, status: 'active' })
-        .sort({ createdAt: -1 })
-        .lean();
+      // For teachers AND students, merge both assigned and enrolled classrooms
+      // so a teacher assigned to Classroom A who is also enrolled as a student
+      // in Classroom B sees both.
+      const [assignments, enrollments] = await Promise.all([
+        ClassroomTeacher.find({
+          institution: instId,
+          teacher: req.user._id,
+        }).select('classroom').lean(),
+        ClassroomEnrollment.find({
+          institution: instId,
+          student: req.user._id,
+          status: 'active',
+        }).select('classroom').lean(),
+      ]);
+      const idSet = new Set();
+      assignments.forEach((a) => idSet.add(a.classroom.toString()));
+      enrollments.forEach((e) => idSet.add(e.classroom.toString()));
+      const ids = [...idSet];
+      classrooms = ids.length > 0
+        ? await Classroom.find({ _id: { $in: ids }, institution: instId, status: 'active' })
+            .sort({ createdAt: -1 })
+            .lean()
+        : [];
     }
 
     res.json({ success: true, data: classrooms });
@@ -232,11 +237,31 @@ exports.joinClassroom = async (req, res) => {
       return res.status(404).json({ success: false, error: '[ERR] Classroom not found for this code.' });
     }
 
-    // Ensure user has active institution membership (auto-create student membership if none)
-    let membership = await InstitutionMembership.findOne({
-      institution: classroom.institution,
-      user: req.user._id,
-    });
+    // Ensure user has active institution membership atomically (auto-create student membership if none)
+    let membership;
+    try {
+      membership = await InstitutionMembership.findOneAndUpdate(
+        { institution: classroom.institution, user: req.user._id },
+        {
+          $setOnInsert: {
+            institution: classroom.institution,
+            user: req.user._id,
+            role: 'student',
+            status: 'active',
+          },
+        },
+        { upsert: true, new: true }
+      );
+    } catch (memErr) {
+      if (memErr.code === 11000) {
+        membership = await InstitutionMembership.findOne({
+          institution: classroom.institution,
+          user: req.user._id,
+        });
+      } else {
+        throw memErr;
+      }
+    }
 
     if (membership && membership.status === 'suspended') {
       return res.status(403).json({
@@ -245,16 +270,12 @@ exports.joinClassroom = async (req, res) => {
       });
     }
 
-    if (!membership) {
-      membership = await InstitutionMembership.create({
-        institution: classroom.institution,
-        user: req.user._id,
-        role: 'student',
-        status: 'active',
-      });
-    } else if (membership.status === 'pending') {
-      membership.status = 'active';
-      await membership.save();
+    if (membership && membership.status === 'pending') {
+      membership = await InstitutionMembership.findOneAndUpdate(
+        { _id: membership._id, status: 'pending' },
+        { $set: { status: 'active' } },
+        { new: true }
+      ) || membership;
     }
 
     const existingEnrollment = await ClassroomEnrollment.findOne({
@@ -270,31 +291,48 @@ exports.joinClassroom = async (req, res) => {
         });
       }
 
-      // Reactivate removed or pending enrollment while preserving history
-      existingEnrollment.status = 'active';
-      existingEnrollment.enrolledAt = new Date();
-      existingEnrollment.removedAt = null;
-      existingEnrollment.history.push({
-        action: 'reenrolled',
-        at: new Date(),
-        by: req.user._id,
-      });
-      await existingEnrollment.save();
+      // Atomically reactivate removed or pending enrollment while preserving history
+      const reactivated = await ClassroomEnrollment.findOneAndUpdate(
+        { _id: existingEnrollment._id, status: { $ne: 'active' } },
+        {
+          $set: { status: 'active', enrolledAt: new Date(), removedAt: null },
+          $push: { history: { action: 'reenrolled', at: new Date(), by: req.user._id } },
+        },
+        { new: true }
+      );
+
+      if (!reactivated) {
+        return res.status(400).json({
+          success: false,
+          error: '[ERR] You are already enrolled in this classroom.',
+        });
+      }
 
       return res.status(200).json({
         success: true,
         message: '[OK] Re-enrolled in classroom.',
-        data: { classroom, enrollment: existingEnrollment },
+        data: { classroom, enrollment: reactivated },
       });
     }
 
-    const enrollment = await ClassroomEnrollment.create({
-      institution: classroom.institution,
-      classroom: classroom._id,
-      student: req.user._id,
-      status: 'active',
-      history: [{ action: 'enrolled', at: new Date(), by: req.user._id }],
-    });
+    let enrollment;
+    try {
+      enrollment = await ClassroomEnrollment.create({
+        institution: classroom.institution,
+        classroom: classroom._id,
+        student: req.user._id,
+        status: 'active',
+        history: [{ action: 'enrolled', at: new Date(), by: req.user._id }],
+      });
+    } catch (enrollErr) {
+      if (enrollErr.code === 11000) {
+        return res.status(400).json({
+          success: false,
+          error: '[ERR] You are already enrolled in this classroom.',
+        });
+      }
+      throw enrollErr;
+    }
 
     res.status(201).json({
       success: true,
