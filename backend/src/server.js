@@ -67,7 +67,7 @@ app.use('/api/leaderboard', leaderboardRoutes);
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
-    message: '[ QUIZFORGE AI ] System operational.',
+    message: '[ QUIZZZ ] System operational.',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
   });
@@ -95,8 +95,8 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log('');
   console.log('\x1b[32m╔══════════════════════════════════════════════════╗\x1b[0m');
-  console.log('\x1b[32m║          QUIZFORGE AI – TERMINAL EDITION         ║\x1b[0m');
-  console.log('\x1b[32m║          Backend Server v1.0.0                    ║\x1b[0m');
+  console.log('\x1b[32m║         QUIZZZ – AI ASSESSMENT PLATFORM          ║\x1b[0m');
+  console.log('\x1b[32m║         Backend Server v1.0.0                    ║\x1b[0m');
   console.log('\x1b[32m╠══════════════════════════════════════════════════╣\x1b[0m');
   console.log(`\x1b[32m║  PORT: ${PORT}                                      ║\x1b[0m`);
   console.log('\x1b[32m║  STATUS: ONLINE                                  ║\x1b[0m');

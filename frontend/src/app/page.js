@@ -233,7 +233,7 @@ export default function HomePage() {
                   {'>'} SYSTEM CAPABILITIES
                 </GlowText>
                 <div className="text-terminal-text-dim text-xs mt-2">
-                  ═══ Core modules powering the QUIZFORGE engine ═══
+                  ═══ Core modules powering the Quizzz engine ═══
                 </div>
               </div>
 
@@ -284,11 +284,11 @@ export default function HomePage() {
               <TerminalWindow title="WORKFLOW // HOW IT WORKS">
                 <div className="space-y-4">
                   {[
-                    { step: '01', cmd: 'quizforge generate --topic "quantum physics"', desc: 'Input your topic or paste text content' },
-                    { step: '02', cmd: 'quizforge config --difficulty hard --count 10', desc: 'Configure difficulty and question count' },
-                    { step: '03', cmd: 'quizforge run --ai-engine gpt4o --output json', desc: 'AI generates structured quiz questions' },
-                    { step: '04', cmd: 'quizforge attempt --mode timed --keyboard-nav', desc: 'Take the quiz with timer and keyboard controls' },
-                    { step: '05', cmd: 'quizforge results --analytics --weak-areas', desc: 'Review performance analytics and weak areas' },
+                    { step: '01', cmd: 'quizzz generate --topic "quantum physics"', desc: 'Input your topic or paste text content' },
+                    { step: '02', cmd: 'quizzz config --difficulty hard --count 10', desc: 'Configure difficulty and question count' },
+                    { step: '03', cmd: 'quizzz run --ai-engine --output json', desc: 'AI generates structured quiz questions' },
+                    { step: '04', cmd: 'quizzz attempt --mode timed --keyboard-nav', desc: 'Take the quiz with timer and keyboard controls' },
+                    { step: '05', cmd: 'quizzz results --analytics --weak-areas', desc: 'Review performance analytics and weak areas' },
                   ].map((item, i) => (
                     <motion.div
                       key={item.step}
@@ -356,7 +356,7 @@ export default function HomePage() {
                   </Link>
                 </div>
                 <div className="text-terminal-text-dim text-xs mt-6">
-                  user@quizforge:~$ echo "Knowledge is the ultimate exploit"
+                  user@quizzz:~$ echo "Knowledge is the ultimate exploit"
                   <span className="cursor-blink ml-1">█</span>
                 </div>
               </motion.div>

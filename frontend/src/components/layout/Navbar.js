@@ -47,7 +47,7 @@ export default function Navbar() {
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2 group">
               <span className="text-terminal-primary text-glow-strong font-bold text-sm">
-                QUIZFORGE
+                QUIZZZ
               </span>
               <span className="text-terminal-secondary text-xs">AI</span>
             </Link>

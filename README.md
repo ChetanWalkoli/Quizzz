@@ -1,29 +1,37 @@
-# 🧠 QUIZFORGE AI – TERMINAL EDITION
+# Quizzz — AI-Powered Classroom Quiz & Assessment Platform
 
-> A hacker-style, AI-powered quiz generation and learning system.
-> Built with Next.js, Express, MongoDB, and OpenAI.
+> An AI-powered classroom quiz and assessment platform that helps teachers create assessments, conduct interactive classroom quizzes, and understand student performance.
+> Create, conduct and analyze quizzes with AI-powered assistance.
 
 ```
- ██████╗ ██╗   ██╗██╗███████╗███████╗ ██████╗ ██████╗  ██████╗ ███████╗
-██╔═══██╗██║   ██║██║╚══███╔╝██╔════╝██╔═══██╗██╔══██╗██╔════╝ ██╔════╝
-██║   ██║██║   ██║██║  ███╔╝ █████╗  ██║   ██║██████╔╝██║  ███╗█████╗  
-██║▄▄ ██║██║   ██║██║ ███╔╝  ██╔══╝  ██║   ██║██╔══██╗██║   ██║██╔══╝  
-╚██████╔╝╚██████╔╝██║███████╗██║     ╚██████╔╝██║  ██║╚██████╔╝███████╗
- ╚══▀▀═╝  ╚═════╝ ╚═╝╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
+ ██████╗ ██╗   ██╗██╗███████╗███████╗███████╗
+██╔═══██╗██║   ██║██║╚══███╔╝╚══███╔╝╚══███╔╝
+██║   ██║██║   ██║██║  ███╔╝   ███╔╝   ███╔╝ 
+██║▄▄ ██║██║   ██║██║ ███╔╝   ███╔╝   ███╔╝  
+╚██████╔╝╚██████╔╝██║███████╗███████╗███████╗
+ ╚══▀▀═╝  ╚═════╝ ╚═╝╚══════╝╚══════╝╚══════╝
 ```
 
 ---
 
-## ⚡ Features
+## Currently Implemented Features
 
-- **AI Quiz Generation** – Generate MCQs from any topic using GPT-4o
-- **Adaptive Difficulty** – System adjusts based on your performance
-- **Terminal Aesthetic** – Full hacker/CLI-style UI with neon green on black
-- **Gamification** – XP points, levels, streaks, and leaderboards
-- **Timed Quizzes** – Per-question timers with keyboard navigation
-- **Performance Analytics** – Accuracy tracking, weak area analysis
-- **Quiz Sharing** – Share quizzes via unique codes and public links
-- **JWT Authentication** – Secure login and registration system
+- **AI Quiz Generation** – Generate structured MCQs from any topic or pasted context using OpenAI, Claude, or Gemini
+- **Adaptive Difficulty** – Adjusts practice difficulty based on recent attempt history
+- **Gamification** – XP points, levels, streaks, prestige tiers, and global/quiz leaderboards
+- **Timed Quizzes** – Server-validated attempt deadlines with keyboard navigation (`1`–`4`, `N`, `Enter`)
+- **Performance Analytics** – Accuracy tracking, weak-area analysis, and attempt history
+- **Quiz Sharing** – Share quizzes via cryptographically generated 6-character share codes
+- **JWT Authentication & Security Hardening** – bcrypt hashing, rate-limited endpoints, answer-leak protection, and input validation
+- **Offline Demo Mode** – Automatic local fallback when the backend is unreachable
+
+## Planned Classroom Features (Roadmap — Not Yet Implemented)
+
+- **Role-Based Access Control** – Admin, Teacher, and Student dashboards
+- **Institution & Class Management** – Classrooms, enrollments, and subject/topic organization
+- **Reusable Quiz Bank & Live Sessions** – Separate reusable quizzes from live classroom events
+- **Real-Time Quiz Engine** – Synchronized live rooms, waiting lobby, and reconnect recovery via Socket.IO
+- **Teacher Analytics & Exports** – Class overview, question difficulty analysis, and CSV/PDF exports
 
 ---
 
@@ -212,4 +220,4 @@ MIT License – Do whatever you want with it.
 
 ---
 
-**Built with ⚡ by QuizForge Team**
+**Built by Quizzz Team**

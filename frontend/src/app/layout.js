@@ -4,12 +4,12 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 
 export const metadata = {
-  title: 'QUIZFORGE AI – Terminal Edition',
-  description: 'A hacker-style, AI-powered quiz generation and learning system. Generate intelligent quizzes, track performance, and master knowledge through a terminal-inspired interface.',
-  keywords: ['quiz', 'AI', 'learning', 'education', 'terminal', 'hacker'],
+  title: 'Quizzz — AI-Powered Classroom Quiz & Assessment Platform',
+  description: 'Create, conduct and analyze quizzes with AI-powered assistance.',
+  keywords: ['quiz', 'AI', 'classroom', 'assessment', 'learning', 'education'],
   openGraph: {
-    title: 'QUIZFORGE AI – Terminal Edition',
-    description: 'AI-powered quiz generation system with a hacker terminal aesthetic',
+    title: 'Quizzz — AI-Powered Classroom Quiz & Assessment Platform',
+    description: 'Create, conduct and analyze quizzes with AI-powered assistance.',
     type: 'website',
   },
 };

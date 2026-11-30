@@ -152,7 +152,7 @@ async function generateQuizQuestions(topic, difficulty = 'medium', count = 10, c
     ? `\n\nUse the following text as the primary source material for generating questions:\n"""${context}"""\n`
     : '';
 
-  const systemPrompt = `You are QuizForge AI, an expert quiz generator. You create high-quality multiple-choice questions that are educational and engaging. Always return valid JSON.`;
+  const systemPrompt = `You are Quizzz, an expert quiz generator. You create high-quality multiple-choice questions that are educational and engaging. Always return valid JSON.`;
 
   const userPrompt = `Generate exactly ${count} multiple-choice questions about "${topic}".
 

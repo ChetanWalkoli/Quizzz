@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 export default function CommandInput({
   onSubmit,
   placeholder = 'type a command...',
-  prefix = 'user@quizforge:~$',
+  prefix = 'user@quizzz:~$',
   disabled = false,
   autoFocus = true,
   value: controlledValue,

@@ -78,7 +78,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="user@quizforge.io"
+                  placeholder="user@quizzz.io"
                   required
                   className="terminal-input text-sm"
                   autoComplete="email"

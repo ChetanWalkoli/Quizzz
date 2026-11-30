@@ -1,8 +1,8 @@
 @echo off
 echo.
 echo ╔══════════════════════════════════════════════════╗
-echo ║          QUIZFORGE AI – TERMINAL EDITION         ║
-echo ║          Setup Script v1.0.0                     ║
+echo ║         QUIZZZ – AI ASSESSMENT PLATFORM          ║
+echo ║         Setup Script v1.0.0                      ║
 echo ╠══════════════════════════════════════════════════╣
 echo ║  Installing all dependencies...                  ║
 echo ╚══════════════════════════════════════════════════╝

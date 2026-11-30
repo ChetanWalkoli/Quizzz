@@ -30,7 +30,7 @@ async function apiFetch(endpoint, options = {}) {
     response = await fetch(`${API_URL}${endpoint}`, config);
   } catch (err) {
     // Auto-switch to demo mode only on network/connection failure
-    console.warn('[QUIZFORGE] Backend unavailable. Switching to DEMO MODE.');
+    console.warn('[QUIZZZ] Backend unavailable. Switching to DEMO MODE.');
     DEMO_MODE = true;
     return handleDemoRequest(endpoint, options);
   }
@@ -216,7 +216,7 @@ async function handleDemoRequest(rawEndpoint, options = {}) {
     const user = {
       id: 'demo_' + Date.now(),
       username: body.username || 'demo_user',
-      email: body.email || 'demo@quizforge.io',
+      email: body.email || 'demo@quizzz.io',
       xp: 0,
       level: 1,
       streak: 1,

@@ -1,7 +1,7 @@
 {
   "name": "quizforge-backend",
   "version": "1.0.0",
-  "description": "QUIZFORGE AI – TERMINAL EDITION Backend API",
+  "description": "Quizzz — AI-Powered Classroom Quiz & Assessment Platform Backend API",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

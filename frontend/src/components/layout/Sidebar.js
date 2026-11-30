@@ -41,8 +41,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             {/* Header */}
             <div className="border-b border-terminal-border p-4 flex items-center justify-between">
               <div>
-                <span className="text-terminal-primary text-sm font-bold text-glow">QUIZFORGE</span>
-                <span className="text-terminal-secondary text-xs ml-1">AI</span>
+                <span className="text-terminal-primary text-sm font-bold text-glow">QUIZZZ</span>
               </div>
               <button
                 onClick={onClose}
@@ -56,7 +55,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             {isAuthenticated && user && (
               <div className="border-b border-terminal-border p-4">
                 <div className="text-terminal-primary text-xs text-glow mb-1">
-                  user@quizforge:~$
+                  user@quizzz:~$
                 </div>
                 <div className="text-terminal-secondary text-xs">
                   {user.username} | LVL {user.level} | XP {user.xp}
@@ -95,7 +94,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             {/* Footer */}
             <div className="absolute bottom-0 left-0 right-0 border-t border-terminal-border p-3">
               <div className="text-terminal-text-dim text-[10px]">
-                QUIZFORGE AI v1.0.0
+                Quizzz v1.0.0
               </div>
               <div className="text-terminal-muted text-[10px]">
                 Terminal Edition

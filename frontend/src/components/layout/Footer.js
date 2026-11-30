@@ -6,17 +6,17 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="text-terminal-text-dim text-xs">
-            <span className="text-terminal-primary">QUIZFORGE AI</span>
-            <span> │ Terminal Edition v1.0.0</span>
+            <span className="text-terminal-primary">QUIZZZ</span>
+            <span> │ AI-Powered Classroom Quiz & Assessment Platform</span>
           </div>
           <div className="text-terminal-text-dim text-xs">
             <span>Powered by </span>
-            <span className="text-terminal-secondary">OpenAI</span>
+            <span className="text-terminal-secondary">AI</span>
             <span> │ Built with </span>
             <span className="text-terminal-primary">Next.js</span>
           </div>
           <div className="text-terminal-text-dim text-xs">
-            © {new Date().getFullYear()} <span className="text-terminal-primary">QUIZFORGE</span>
+            © {new Date().getFullYear()} <span className="text-terminal-primary">QUIZZZ</span>
           </div>
         </div>
         <div className="text-center mt-2">
